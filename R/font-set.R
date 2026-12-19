@@ -63,7 +63,13 @@ sysfont_to_cache <- function(family) {
   font_id <- sub("-+$", "", font_id)
 
   css_file <- css_filepath(id = font_id)
-  if (file.exists(css_file)) {
+  # a CSS written before the faces of collections were extracted points at
+  # whole collections, which browsers read as their first face only: it is
+  # written again
+  if (
+    file.exists(css_file) &&
+      !any(grepl("\\.(ttc|otc)'", readLines(css_file, warn = FALSE)))
+  ) {
     return(font_id)
   }
 
@@ -98,6 +104,9 @@ sysfont_to_cache <- function(family) {
   .css_dir <- css_dir(id = font_id)
   ensure_cache_dir(.font_dir)
   ensure_cache_dir(.css_dir)
+  # files of a previous version would be shipped with the dependency, which
+  # takes the whole directory
+  unlink(list.files(.font_dir, full.names = TRUE))
 
   css_lines <- character()
 
@@ -113,11 +122,18 @@ sysfont_to_cache <- function(family) {
       next
     }
 
-    ext <- tolower(tools::file_ext(src_path))
-    dest_name <- paste0(font_id, "-", face_name, ".", ext)
-    file.copy(src_path, file.path(.font_dir, dest_name), overwrite = TRUE)
+    dest <- file.path(.font_dir, paste0(font_id, "-", face_name))
+    if (is_font_collection(src_path)) {
+      # a browser reads the first face of a collection only: the face that
+      # was matched is written as a font file of its own
+      dest <- extract_font_face(src_path, matched$index[1L], dest)
+    } else {
+      dest <- paste0(dest, ".", tolower(tools::file_ext(src_path)))
+      file.copy(src_path, dest, overwrite = TRUE)
+    }
+    dest_name <- basename(dest)
 
-    fmt <- css_font_format(src_path)
+    fmt <- css_font_format(dest)
     css_lines <- c(
       css_lines,
       "@font-face {",
