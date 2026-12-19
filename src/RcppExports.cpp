@@ -11,8 +11,8 @@ Rcpp::Rostream<false>& Rcpp::Rcerr = Rcpp::Rcpp_cerr_get();
 #endif
 
 // glyph_strings_
-List glyph_strings_(CharacterVector x, IntegerVector font, CharacterVector path, IntegerVector index, bool kerning);
-RcppExport SEXP _gdtools_glyph_strings_(SEXP xSEXP, SEXP fontSEXP, SEXP pathSEXP, SEXP indexSEXP, SEXP kerningSEXP) {
+List glyph_strings_(CharacterVector x, IntegerVector font, CharacterVector path, IntegerVector index, NumericVector weight, bool kerning);
+RcppExport SEXP _gdtools_glyph_strings_(SEXP xSEXP, SEXP fontSEXP, SEXP pathSEXP, SEXP indexSEXP, SEXP weightSEXP, SEXP kerningSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -20,8 +20,9 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< IntegerVector >::type font(fontSEXP);
     Rcpp::traits::input_parameter< CharacterVector >::type path(pathSEXP);
     Rcpp::traits::input_parameter< IntegerVector >::type index(indexSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type weight(weightSEXP);
     Rcpp::traits::input_parameter< bool >::type kerning(kerningSEXP);
-    rcpp_result_gen = Rcpp::wrap(glyph_strings_(x, font, path, index, kerning));
+    rcpp_result_gen = Rcpp::wrap(glyph_strings_(x, font, path, index, weight, kerning));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -49,7 +50,7 @@ END_RCPP
 }
 
 static const R_CallMethodDef CallEntries[] = {
-    {"_gdtools_glyph_strings_", (DL_FUNC) &_gdtools_glyph_strings_, 5},
+    {"_gdtools_glyph_strings_", (DL_FUNC) &_gdtools_glyph_strings_, 6},
     {"_gdtools_font_line_metrics_", (DL_FUNC) &_gdtools_font_line_metrics_, 2},
     {"_gdtools_version_freetype", (DL_FUNC) &_gdtools_version_freetype, 0},
     {NULL, NULL, 0}

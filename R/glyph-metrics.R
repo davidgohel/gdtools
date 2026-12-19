@@ -43,6 +43,7 @@ glyph_metrics_ <- function(
     font_id,
     fonts$path,
     fonts$index,
+    fonts$weight,
     kerning
   )
 
@@ -69,6 +70,7 @@ glyph_metrics_ <- function(
       match(font_id[redo], failed),
       sans$path,
       sans$index,
+      sans$weight,
       kerning
     )
     m$width[redo] <- m2$width
@@ -84,10 +86,19 @@ glyph_metrics_ <- function(
   )
 }
 
-# Font file and index for each font description, resolved by systemfonts.
+# Font file and index for each font description, resolved by systemfonts,
+# and the weight a variable font is to be read at.
+#
+# A variable font holds every weight in one file. systemfonts gives, with the
+# file, the value of its 'wght' axis for the weight asked for (400 or 700),
+# and FreeType reads the default instance unless that value is set: bold text
+# was then measured as regular, about 10% too narrow, where Word and ragg
+# draw the bold instance. A file given with `fontfile` is read at its default
+# instance (weight NA).
 resolve_fonts_ <- function(fontname, bold, italic, fontfile) {
   path <- fontfile
   index <- integer(length(fontfile))
+  weight <- rep(NA_real_, length(fontfile))
   by_name <- !nzchar(fontfile)
   if (any(by_name)) {
     found <- systemfonts::match_fonts(
@@ -97,12 +108,29 @@ resolve_fonts_ <- function(fontname, bold, italic, fontfile) {
     )
     path[by_name] <- found$path
     index[by_name] <- found$index
+    weight[by_name] <- vapply(found$variations, wght_of_, numeric(1))
   }
   list(
     path = path,
     index = index,
+    weight = weight,
     label = ifelse(by_name, fontname, fontfile),
     bold = bold,
     italic = italic
   )
+}
+
+# The value of the 'wght' axis in a variation of systemfonts, NA if absent.
+# systemfonts keeps the axis as an OpenType tag and the value in 16.16 fixed
+# point, so 700 is 45875200.
+wght_of_ <- function(variation) {
+  axis <- unclass(variation)$axis
+  value <- unclass(variation)$value
+  wght <- utf8ToInt("w") * 2^24 + utf8ToInt("g") * 2^16 +
+    utf8ToInt("h") * 2^8 + utf8ToInt("t")
+  hit <- which(axis == wght)
+  if (length(hit) != 1L) {
+    return(NA_real_)
+  }
+  value[hit] / 65536
 }

@@ -3,6 +3,9 @@
 #include <ft2build.h>
 #include FT_FREETYPE_H
 #include FT_ADVANCES_H
+#include FT_MULTIPLE_MASTERS_H
+#include <cmath>
+#include <cstdlib>
 #include <algorithm>
 #include <memory>
 #include <cstdint>
@@ -79,6 +82,46 @@ GlyphMetric read_glyph(FT_Face face, uint32_t code) {
   return m;
 }
 
+// Read a variable font at a weight: set its 'wght' axis to `weight`, kept
+// within the range of the axis, and every other axis to its default. A font
+// with no variation, a weight of NA, or a 'wght' axis that is not on the
+// 1-1000 scale of usWeightClass (Skia's goes from 0.48 to 3.2) is left at its
+// default instance.
+void set_weight(FT_Library library, FT_Face face, double weight) {
+  if (std::isnan(weight) || !FT_HAS_MULTIPLE_MASTERS(face)) {
+    return;
+  }
+  FT_MM_Var* mm = NULL;
+  if (FT_Get_MM_Var(face, &mm) != 0) {
+    return;
+  }
+  std::vector<FT_Fixed> coords(mm->num_axis);
+  int target = -1;
+  for (FT_UInt a = 0; a < mm->num_axis; ++a) {
+    coords[a] = mm->axis[a].def;
+    if (mm->axis[a].tag == FT_MAKE_TAG('w', 'g', 'h', 't')) {
+      target = (int) a;
+    }
+  }
+  if (target >= 0) {
+    double low = mm->axis[target].minimum / 65536.0;
+    double def = mm->axis[target].def / 65536.0;
+    double high = mm->axis[target].maximum / 65536.0;
+    if (1 <= low && low <= def && def <= high && high <= 1000 && low < high) {
+      double w = std::min(std::max(weight, low), high);
+      coords[target] = (FT_Fixed) std::lround(w * 65536.0);
+      FT_Set_Var_Design_Coordinates(face, mm->num_axis, coords.data());
+    }
+  }
+#if FREETYPE_MAJOR > 2 || (FREETYPE_MAJOR == 2 && FREETYPE_MINOR >= 9)
+  FT_Done_MM_Var(library, mm);
+#else
+  // before FreeType 2.9, the structure was freed by the caller
+  (void) library;
+  free(mm);
+#endif
+}
+
 // Kerning tables, kept for the session: reading them costs more than
 // measuring a short string. Keyed by file path and face index; the cache is
 // emptied when it holds too many fonts.
@@ -104,7 +147,8 @@ std::shared_ptr<FontKerning> kerning_of(FT_Face face, const char* path,
 
 // Measure strings from the metrics stored in font files, read with FreeType
 // (no hinting, no scaling). `font` gives, for each string, a
-// 1-based row in `path`/`index`. Width is the sum of glyph advances, plus
+// 1-based row in `path`/`index`/`weight`. `weight` is the value of the
+// 'wght' axis a variable font is read at, NA for its default instance. Width is the sum of glyph advances, plus
 // the kerning between consecutive glyphs when `kerning` is TRUE (see
 // kerning.h); ascent and descent are those of the union of the glyph ink
 // boxes. Values are in em (divide by units per em done here): multiply by
@@ -116,6 +160,7 @@ List glyph_strings_(CharacterVector x,
                          IntegerVector font,
                          CharacterVector path,
                          IntegerVector index,
+                         NumericVector weight,
                          bool kerning) {
   int n = x.size();
   NumericVector width(n);
@@ -179,6 +224,7 @@ List glyph_strings_(CharacterVector x,
                       index[current_font - 1], &face) != 0) {
         face = NULL;
       } else {
+        set_weight(library, face, weight[current_font - 1]);
         units_per_em = face->units_per_EM > 0 ? face->units_per_EM : 1;
         if (kerning) {
           kern = kerning_of(face, CHAR(path[current_font - 1]),

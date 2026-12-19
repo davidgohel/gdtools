@@ -1,5 +1,16 @@
 # gdtools 0.6.1
 
+## issues
+
+- `strings_sizes()` measures a variable font at the weight asked for. A
+variable font holds every weight in one file, and it was read at its default
+instance: bold text was measured as regular, about 10% too narrow, where
+'Word' and 'ragg' draw the bold instance ("Hello world" in STIX Two Text
+11pt bold: 61.15 points, as drawn, instead of 55.23). The weight is the one
+'systemfonts' gives with the file. A file given with `fontfile` is still read
+at its default instance. The kerning of a variable font is still that of its
+default instance: it can differ slightly in bold.
+
 ## changes
 
 - Documentation of `strings_sizes()` and README: `cairo_pdf()` is no longer

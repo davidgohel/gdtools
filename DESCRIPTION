@@ -1,6 +1,6 @@
 Package: gdtools
 Title: Font Metrics and Font Management Utilities for R Graphics
-Version: 0.6.1.001
+Version: 0.6.1.002
 Authors@R: c(
     person("David", "Gohel", , "david.gohel@ardata.fr", role = c("aut", "cre")),
     person("Hadley", "Wickham", , "hadley@rstudio.com", role = "aut"),
@@ -39,7 +39,7 @@ Suggests:
     testthat
 LinkingTo:
     Rcpp
-Config/roxygen2/version: 8.1.1
+Config/roxygen2/version: 8.1.2
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
 SystemRequirements: freetype2
