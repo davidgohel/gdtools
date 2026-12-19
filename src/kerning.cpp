@@ -2,6 +2,8 @@
 #include FT_TRUETYPE_TABLES_H
 #include FT_TRUETYPE_TAGS_H
 #include <algorithm>
+#include <cmath>
+#include <cstdlib>
 
 namespace {
 
@@ -49,6 +51,37 @@ int popcount8(uint16_t x) {
     n += (x >> k) & 1;
   }
   return n;
+}
+
+// Map normalized coordinates (F2DOT14) through the segment maps of an 'avar'
+// table of version 1: each axis has pairs (from, to), and a coordinate is
+// interpolated between the two pairs around it.
+void map_avar(const std::vector<uint8_t>& table, std::vector<int>& coords) {
+  Bytes b(table);
+  if (b.u16(0) != 1) return;
+  uint16_t axis_count = b.u16(6);
+  size_t p = 8;
+  for (uint16_t a = 0; a < axis_count && p < b.n; ++a) {
+    uint16_t count = b.u16(p);
+    size_t maps = p + 2;
+    p = maps + 4 * (size_t) count;
+    if (a >= coords.size() || count < 2) continue;
+    int v = coords[a];
+    for (uint16_t k = 1; k < count; ++k) {
+      int from0 = b.i16(maps + 4 * (k - 1)), to0 = b.i16(maps + 4 * (k - 1) + 2);
+      int from1 = b.i16(maps + 4 * k), to1 = b.i16(maps + 4 * k + 2);
+      if (v <= from1) {
+        if (v <= from0 || from1 == from0) {
+          coords[a] = to0;
+        } else {
+          coords[a] = (int) std::lround(
+            to0 + (double) (to1 - to0) * (v - from0) / (from1 - from0));
+        }
+        break;
+      }
+      if (k == count - 1) coords[a] = to1;
+    }
+  }
 }
 
 // Size of a ValueRecord and its XAdvance (0 when absent).
@@ -135,10 +168,11 @@ size_t fit_records(const Bytes& b, size_t o, size_t n) {
 
 } // namespace
 
-FontKerning::FontKerning(FT_Face face) : source_(NONE) {
+FontKerning::FontKerning(FT_Face face) : source_(NONE), var_store_(0) {
   if (!FT_IS_SFNT(face)) {
     return;
   }
+  read_variations(face);
   if (load_table(face, FT_MAKE_TAG('k', 'e', 'r', 'x'), table_)) {
     read_kerx_table();
     // a font with 'kerx' is kerned by 'kerx' only, even without horizontal
@@ -162,6 +196,148 @@ FontKerning::FontKerning(FT_Face face) : source_(NONE) {
     read_kern_table();
     source_ = subs_.empty() ? NONE : TABLE;
   }
+}
+
+// The instance a variable font is set to, and where its 'GPOS' adjustments
+// vary: nothing is kept for a font read at its default instance, whose
+// adjustments are those written in 'GPOS'.
+//
+// The normalized coordinates are computed here from the design coordinates,
+// as the OpenType specification describes, 'avar' included: FreeType does
+// not document whether the coordinates it returns are taken before or after
+// 'avar', and Kefa III, whose 'avar' maps 0.75 to 0.571, showed that it
+// matters.
+void FontKerning::read_variations(FT_Face face) {
+  if (!FT_HAS_MULTIPLE_MASTERS(face)) {
+    return;
+  }
+  FT_MM_Var* mm = NULL;
+  if (FT_Get_MM_Var(face, &mm) != 0) {
+    return;
+  }
+  FT_UInt n = mm->num_axis;
+  std::vector<FT_Fixed> design(n);
+  std::vector<int> coords(n, 0);
+  bool ok = n > 0 && FT_Get_Var_Design_Coordinates(face, n, design.data()) == 0;
+  for (FT_UInt a = 0; ok && a < n; ++a) {
+    double low = mm->axis[a].minimum / 65536.0;
+    double def = mm->axis[a].def / 65536.0;
+    double high = mm->axis[a].maximum / 65536.0;
+    double v = std::min(std::max(design[a] / 65536.0, low), high);
+    double x = 0;
+    if (v < def && def > low) x = (v - def) / (def - low);
+    else if (v > def && high > def) x = (v - def) / (high - def);
+    coords[a] = (int) std::lround(x * 16384);
+  }
+#if FREETYPE_MAJOR > 2 || (FREETYPE_MAJOR == 2 && FREETYPE_MINOR >= 9)
+  FT_Done_MM_Var(face->glyph->library, mm);
+#else
+  free(mm);
+#endif
+  if (!ok) return;
+
+  std::vector<uint8_t> avar;
+  if (load_table(face, FT_MAKE_TAG('a', 'v', 'a', 'r'), avar)) {
+    map_avar(avar, coords);
+  }
+  bool at_default = true;
+  for (int c : coords) {
+    if (c != 0) at_default = false;
+  }
+  if (at_default || !load_table(face, TTAG_GDEF, gdef_)) {
+    gdef_.clear();
+    return;
+  }
+  Bytes b(gdef_);
+  // GDEF 1.3 holds the offset of the item variation store at byte 14
+  if (b.u16(0) != 1 || b.u16(2) < 3 || b.u32(14) == 0) {
+    gdef_.clear();
+    return;
+  }
+  var_store_ = b.u32(14);
+  coords_ = coords;
+}
+
+// The delta of an item of the item variation store at the instance, in font
+// units: the sum of the deltas of its regions, each scaled by how close the
+// instance is to the peak of the region (OpenType, "Algorithm for
+// interpolation of instance values").
+double FontKerning::variation_delta(uint16_t outer, uint16_t inner) const {
+  if (coords_.empty()) return 0;
+  Bytes b(gdef_);
+  size_t store = var_store_;
+  if (b.u16(store) != 1) return 0;
+  size_t regions = store + b.u32(store + 2);
+  uint16_t n_data = b.u16(store + 6);
+  if (outer >= n_data) return 0;
+  size_t data = store + b.u32(store + 8 + 4 * outer);
+
+  uint16_t item_count = b.u16(data);
+  uint16_t word_delta_count = b.u16(data + 2);
+  uint16_t region_count = b.u16(data + 4);
+  if (inner >= item_count) return 0;
+  bool long_words = (word_delta_count & 0x8000) != 0;
+  size_t words = word_delta_count & 0x7FFF;
+  if (words > region_count) return 0;
+  size_t big = long_words ? 4 : 2, small = long_words ? 2 : 1;
+  size_t row_size = words * big + (region_count - words) * small;
+  size_t row = data + 6 + 2 * (size_t) region_count + row_size * inner;
+
+  uint16_t axis_count = b.u16(regions);
+  uint16_t n_regions = b.u16(regions + 2);
+  double delta = 0;
+  for (uint16_t r = 0; r < region_count; ++r) {
+    double d;
+    if (r < words) {
+      d = long_words ? (double) (int32_t) b.u32(row + big * r)
+                     : (double) b.i16(row + big * r);
+    } else {
+      size_t o = row + big * words + small * (r - words);
+      d = long_words ? (double) b.i16(o) : (double) (int8_t) b.u8(o);
+    }
+    if (d == 0) continue;
+    uint16_t region = b.u16(data + 6 + 2 * r);
+    if (region >= n_regions) continue;
+    double scalar = 1;
+    for (uint16_t a = 0; a < axis_count && scalar != 0; ++a) {
+      size_t axis = regions + 4 + 6 * ((size_t) region * axis_count + a);
+      int start = b.i16(axis), peak = b.i16(axis + 2), end = b.i16(axis + 4);
+      int c = a < coords_.size() ? coords_[a] : 0;
+      if (start > peak || peak > end) continue;
+      if (start < 0 && end > 0 && peak != 0) continue;
+      if (peak == 0 || c == peak) continue;
+      if (c < start || c > end) {
+        scalar = 0;
+      } else if (c < peak) {
+        scalar *= (double) (c - start) / (peak - start);
+      } else {
+        scalar *= (double) (end - c) / (end - peak);
+      }
+    }
+    delta += scalar * d;
+  }
+  return delta;
+}
+
+// XAdvance of a ValueRecord, and its variation when the record has an
+// XAdvDevice that is a VariationIndex table. Device offsets are from `base`:
+// the SinglePos subtable, the PairSet of a PairPos of format 1, the PairPos
+// subtable of format 2. The delta is rounded to a font unit, as HarfBuzz
+// rounds it, so that the kerned width is that of a shaped text.
+int FontKerning::x_advance_of(size_t record, uint16_t format,
+                              size_t base) const {
+  Bytes b(gpos_);
+  int value = x_advance(b, record, format);
+  if (coords_.empty() || !(format & 0x40)) {
+    return value;
+  }
+  uint16_t offset = b.u16(record + 2 * popcount8(format & 0x3F));
+  if (offset == 0) return value;
+  size_t device = base + offset;
+  // a VariationIndex table: outer and inner index, then format 0x8000
+  if (b.u16(device + 4) != 0x8000) return value;
+  double delta = variation_delta(b.u16(device), b.u16(device + 2));
+  return value + (int) std::lround(delta);
 }
 
 void FontKerning::read_kern_table() {
@@ -367,12 +543,12 @@ bool FontKerning::single_pos(size_t st, uint32_t glyph, int& value) const {
   if (cov < 0) return false;
   uint16_t vf = b.u16(st + 4);
   if (format == 1) {
-    value = x_advance(b, st + 6, vf);
+    value = x_advance_of(st + 6, vf, st);
     return true;
   }
   if (format == 2) {
     if (cov >= b.u16(st + 6)) return false;
-    value = x_advance(b, st + 8 + value_size(vf) * cov, vf);
+    value = x_advance_of(st + 8 + value_size(vf) * cov, vf, st);
     return true;
   }
   return false;
@@ -403,7 +579,10 @@ FontKerning::PairResult FontKerning::pair_pos(size_t st, uint32_t first,
       else if (g > second) hi = mid - 1;
       else {
         res.applies = true;
-        res.value = x_advance(b, r + 2, vf1) + x_advance(b, r + 2 + s1, vf2);
+        // the device offsets of a PairValueRecord are from the start of
+        // its PairSet, not of the subtable
+        res.value =
+          x_advance_of(r + 2, vf1, set) + x_advance_of(r + 2 + s1, vf2, set);
         res.skip_second = vf2 != 0;
         return res;
       }
@@ -417,7 +596,7 @@ FontKerning::PairResult FontKerning::pair_pos(size_t st, uint32_t first,
     size_t r = st + 16 + ((size_t) c1 * n2 + c2) * (s1 + s2);
     // applies once the first glyph is covered, even with a zero value
     res.applies = true;
-    res.value = x_advance(b, r, vf1) + x_advance(b, r + s1, vf2);
+    res.value = x_advance_of(r, vf1, st) + x_advance_of(r + s1, vf2, st);
     res.skip_second = vf2 != 0;
   }
   return res;

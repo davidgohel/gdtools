@@ -128,8 +128,10 @@ void set_weight(FT_Library library, FT_Face face, double weight) {
 std::unordered_map<std::string, std::shared_ptr<FontKerning> > kerning_cache;
 
 std::shared_ptr<FontKerning> kerning_of(FT_Face face, const char* path,
-                                        int index) {
-  std::string key = std::string(path) + '\n' + std::to_string(index);
+                                        int index, double weight) {
+  // a variable font is kerned at its instance, so each weight has its own
+  std::string key = std::string(path) + '\n' + std::to_string(index) + '\n' +
+    (std::isnan(weight) ? std::string("NA") : std::to_string(weight));
   std::unordered_map<std::string, std::shared_ptr<FontKerning> >::iterator
     it = kerning_cache.find(key);
   if (it != kerning_cache.end()) {
@@ -228,7 +230,8 @@ List glyph_strings_(CharacterVector x,
         units_per_em = face->units_per_EM > 0 ? face->units_per_EM : 1;
         if (kerning) {
           kern = kerning_of(face, CHAR(path[current_font - 1]),
-                            index[current_font - 1]);
+                            index[current_font - 1],
+                            weight[current_font - 1]);
           if (kern->empty()) kern.reset();
         }
       }

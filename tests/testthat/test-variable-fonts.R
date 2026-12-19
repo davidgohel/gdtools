@@ -4,7 +4,10 @@
 # - variable-weight.ttf: 'wght' from 300 (the default instance) to 700, "H"
 #   400 units wide at 300, 500 at 400 and 800 at 700;
 # - variable-other-scale.ttf: 'wght' from 0.5 to 3, default 1, as Skia's,
-#   "H" 500 units wide at its default instance.
+#   "H" 500 units wide at its default instance;
+# - variable-kerning.ttf: 'wght' from 300 (default) to 700, with an 'avar'
+#   that maps 400 to the normalized 0.5; AV (PairPos format 1) and To
+#   (format 2) are kerned -100 at 300, -60 at 400 and -20 at 700.
 
 variable_font <- function(name) {
   test_path("fixtures", "variable", paste0(name, ".ttf"))
@@ -91,4 +94,41 @@ test_that("bold text in a variable font of the system is wider than regular", {
   )$width * 72
   # 55.26 and 61.17 points in Word
   expect_equal(w, c(55.23, 61.15), tolerance = 1e-3)
+})
+
+# the kerning of a string in font units, read at `weight`
+kerning_at <- function(x, weight) {
+  n <- length(weight)
+  kerned <- function(kerning) {
+    glyph_strings_(
+      rep(x, n),
+      seq_len(n),
+      rep(variable_font("variable-kerning"), n),
+      integer(n),
+      weight,
+      kerning
+    )$width * 1000
+  }
+  kerned(TRUE) - kerned(FALSE)
+}
+
+test_that("the kerning of a variable font is that of the weight", {
+  # a pair of glyphs (PairPos format 1) and a pair of classes (format 2)
+  expect_equal(kerning_at("AV", c(300, 700)), c(-100, -20))
+  expect_equal(kerning_at("To", c(300, 700)), c(-100, -20))
+})
+
+test_that("the kerning of a variable font goes through 'avar'", {
+  # 400 is 0.25 of the axis, which 'avar' maps to 0.5: -60, and not -80
+  expect_equal(kerning_at("AV", 400), -60)
+  expect_equal(kerning_at("To", 400), -60)
+})
+
+test_that("without a weight, the kerning is that of the default instance", {
+  expect_equal(kerning_at("AV", NA_real_), -100)
+})
+
+test_that("the kerning of each weight is kept apart", {
+  # the kerning tables are cached for the session, per file and weight
+  expect_equal(kerning_at("AV", c(700, 300, 700)), c(-20, -100, -20))
 })
