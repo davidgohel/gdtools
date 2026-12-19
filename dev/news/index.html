@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">gdtools</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.6.1.003</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.6.1.004</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -40,6 +40,8 @@
 <code><a href="../reference/strings_sizes.html">strings_sizes()</a></code> measures a variable font at the weight asked for. A variable font holds every weight in one file, and it was read at its default instance: bold text was measured as regular, about 10% too narrow, where ‘Word’ and ‘ragg’ draw the bold instance (“Hello world” in STIX Two Text 11pt bold: 61.15 points, as drawn, instead of 55.23). The weight is the one ‘systemfonts’ gives with the file. A file given with <code>fontfile</code> is still read at its default instance.</li>
 <li>
 <code>strings_sizes(kerning = TRUE)</code> kerns a variable font at the weight asked for: the adjustments of its ‘GPOS’ table are varied through the item variation store of ‘GDEF’, ‘avar’ included, as the OpenType specification describes. They were those of the default instance, up to 0.6% of the width in Kefa III bold. The ‘kern’ and ‘kerx’ tables do not vary.</li>
+<li>
+<code><a href="../reference/font_set.html">font_set()</a></code> with a font of the system stored in a collection (‘.ttc’, ‘.otc’, as Helvetica, Avenir or Menlo on macOS) gives the browser the face matched for each of the four styles, extracted as a font file of its own. It copied the whole collection four times, and a browser reads the first face of a collection only: in a ‘ggiraph’ graphic, bold and italic text was drawn as regular, narrower than measured (494.64 px instead of 538.92 for “Hello world” in Helvetica bold at 100 px, in Chrome). A cache written by an earlier version is written again.</li>
 </ul></div>
 <div class="section level3">
 <h3 id="changes-0-6-1">changes<a class="anchor" aria-label="anchor" href="#changes-0-6-1"></a></h3>

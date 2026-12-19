@@ -18,6 +18,15 @@
   specification describes. They were those of the default instance, up
   to 0.6% of the width in Kefa III bold. The ‘kern’ and ‘kerx’ tables do
   not vary.
+- [`font_set()`](https://davidgohel.github.io/gdtools/dev/reference/font_set.md)
+  with a font of the system stored in a collection (‘.ttc’, ‘.otc’, as
+  Helvetica, Avenir or Menlo on macOS) gives the browser the face
+  matched for each of the four styles, extracted as a font file of its
+  own. It copied the whole collection four times, and a browser reads
+  the first face of a collection only: in a ‘ggiraph’ graphic, bold and
+  italic text was drawn as regular, narrower than measured (494.64 px
+  instead of 538.92 for “Hello world” in Helvetica bold at 100 px, in
+  Chrome). A cache written by an earlier version is written again.
 
 ### changes
 
