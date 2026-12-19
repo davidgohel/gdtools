@@ -11,9 +11,13 @@
   where ‘Word’ and ‘ragg’ draw the bold instance (“Hello world” in STIX
   Two Text 11pt bold: 61.15 points, as drawn, instead of 55.23). The
   weight is the one ‘systemfonts’ gives with the file. A file given with
-  `fontfile` is still read at its default instance. The kerning of a
-  variable font is still that of its default instance: it can differ
-  slightly in bold.
+  `fontfile` is still read at its default instance.
+- `strings_sizes(kerning = TRUE)` kerns a variable font at the weight
+  asked for: the adjustments of its ‘GPOS’ table are varied through the
+  item variation store of ‘GDEF’, ‘avar’ included, as the OpenType
+  specification describes. They were those of the default instance, up
+  to 0.6% of the width in Kefa III bold. The ‘kern’ and ‘kerx’ tables do
+  not vary.
 
 ### changes
 

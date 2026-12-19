@@ -47,12 +47,12 @@ fonts_cache_dir()
 
 options(GDTOOLS_CACHE_DIR = tempdir())
 fonts_cache_dir()
-#> [1] "/tmp/Rtmp2Z5cn8"
+#> [1] "/tmp/RtmprlaSvb"
 options(GDTOOLS_CACHE_DIR = NULL)
 
 Sys.setenv(GDTOOLS_CACHE_DIR = tempdir())
 fonts_cache_dir()
-#> [1] "/tmp/Rtmp2Z5cn8"
+#> [1] "/tmp/RtmprlaSvb"
 Sys.setenv(GDTOOLS_CACHE_DIR = "")
 
 
