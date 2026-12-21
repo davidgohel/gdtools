@@ -34,7 +34,12 @@ received. Before, `strings_sizes(3)` said "is.character(x) is not TRUE", a
 missing font name an error about `family`, an argument the function does not
 have; a negative or missing font size, and vectors whose lengths do not match
 the strings, were accepted without a word. A font family missing from 'Google
-Fonts' or from the system says where to check the name. 'cli' is a new
+Fonts' or from the system says where to check the name. `font_google()` checks
+the name against the list of 'Google Fonts' shipped with gdtools, as
+`register_gfont()` does: a misspelled family is reported by `font_google()`,
+where it was only reported later by `font_set()`.
+- The list of 'Google Fonts' shipped with gdtools is refreshed (1970
+families). 'cli' is a new
 import; it was already installed with 'systemfonts'.
 - Documentation of `strings_sizes()` and README: `cairo_pdf()` is no longer
 listed among the devices whose rendering matches the metrics. Cairo devices

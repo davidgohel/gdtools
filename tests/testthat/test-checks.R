@@ -37,6 +37,9 @@ test_that("str_metrics() still coerces what it measures", {
 test_that("font specifications check their arguments", {
   expect_error(font_google(3), "Incorrect input for `family`")
   expect_error(font_google(c("Roboto", "Lato")), "single, non-empty string")
+  expect_error(font_google("qdsqsd"), "is not in 'Google Fonts'")
+  expect_error(font_google("open sans"), "case sensitive")
+  expect_s3_class(font_google("Open Sans"), "font_spec")
   expect_error(font_liberation("serifz"), "\"sans\", \"serif\", or \"mono\"")
   expect_equal(font_liberation()$variant, "sans")
   expect_error(font_set(sans = c("a", "b")), "Incorrect input for `sans`")

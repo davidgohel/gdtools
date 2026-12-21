@@ -26,7 +26,8 @@ test_that("fonts work", {
   )[1]
   expect_true(register_gfont(family = random_font))
 
-  expect_identical(
+  # in the order of the list of 'Google Fonts', which follows popularity
+  expect_setequal(
     installed_gfonts(),
     c("Roboto", "Open Sans", random_font)
   )

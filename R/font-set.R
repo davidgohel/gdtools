@@ -11,7 +11,9 @@
 #' @examples
 #' font_google("Roboto")
 font_google <- function(family, subset = c("latin", "latin-ext")) {
-  check_string(family, "family")
+  # the name is checked against the list of families shipped with gdtools,
+  # as register_gfont() does, so that a misspelling is reported here
+  get_font_id(family, call = environment())
   if (!is.character(subset) || anyNA(subset)) {
     abort_input("subset", "a character vector, such as {.val latin}", subset,
       call = environment())
