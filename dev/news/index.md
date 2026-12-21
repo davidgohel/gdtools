@@ -48,8 +48,18 @@
   `family`, an argument the function does not have; a negative or
   missing font size, and vectors whose lengths do not match the strings,
   were accepted without a word. A font family missing from ‘Google
-  Fonts’ or from the system says where to check the name. ‘cli’ is a new
-  import; it was already installed with ‘systemfonts’.
+  Fonts’ or from the system says where to check the name.
+  [`font_google()`](https://davidgohel.github.io/gdtools/dev/reference/font_google.md)
+  checks the name against the list of ‘Google Fonts’ shipped with
+  gdtools, as
+  [`register_gfont()`](https://davidgohel.github.io/gdtools/dev/reference/register_gfont.md)
+  does: a misspelled family is reported by
+  [`font_google()`](https://davidgohel.github.io/gdtools/dev/reference/font_google.md),
+  where it was only reported later by
+  [`font_set()`](https://davidgohel.github.io/gdtools/dev/reference/font_set.md).
+- The list of ‘Google Fonts’ shipped with gdtools is refreshed (1970
+  families). ‘cli’ is a new import; it was already installed with
+  ‘systemfonts’.
 - Documentation of
   [`strings_sizes()`](https://davidgohel.github.io/gdtools/dev/reference/strings_sizes.md)
   and README: [`cairo_pdf()`](https://rdrr.io/r/grDevices/cairo.html) is
