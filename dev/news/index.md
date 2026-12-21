@@ -30,6 +30,26 @@
 
 ### changes
 
+- Wrong arguments give clear messages.
+  [`strings_sizes()`](https://davidgohel.github.io/gdtools/dev/reference/strings_sizes.md),
+  [`font_line_metrics()`](https://davidgohel.github.io/gdtools/dev/reference/font_line_metrics.md),
+  [`str_metrics()`](https://davidgohel.github.io/gdtools/dev/reference/str_metrics.md),
+  [`font_set()`](https://davidgohel.github.io/gdtools/dev/reference/font_set.md),
+  [`font_google()`](https://davidgohel.github.io/gdtools/dev/reference/font_google.md),
+  [`font_liberation()`](https://davidgohel.github.io/gdtools/dev/reference/font_liberation.md),
+  [`font_family_exists()`](https://davidgohel.github.io/gdtools/dev/reference/font_family_exists.md),
+  [`register_gfont()`](https://davidgohel.github.io/gdtools/dev/reference/register_gfont.md),
+  [`gfontHtmlDependency()`](https://davidgohel.github.io/gdtools/dev/reference/gfontHtmlDependency.md)
+  and
+  [`install_gfont_script()`](https://davidgohel.github.io/gdtools/dev/reference/install_gfont_script.md)
+  check their arguments, and the message names the argument, what was
+  expected and what was received. Before, `strings_sizes(3)` said
+  “is.character(x) is not TRUE”, a missing font name an error about
+  `family`, an argument the function does not have; a negative or
+  missing font size, and vectors whose lengths do not match the strings,
+  were accepted without a word. A font family missing from ‘Google
+  Fonts’ or from the system says where to check the name. ‘cli’ is a new
+  import; it was already installed with ‘systemfonts’.
 - Documentation of
   [`strings_sizes()`](https://davidgohel.github.io/gdtools/dev/reference/strings_sizes.md)
   and README: [`cairo_pdf()`](https://rdrr.io/r/grDevices/cairo.html) is
