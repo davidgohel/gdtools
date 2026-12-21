@@ -95,7 +95,7 @@ fonts$dependencies
 #> [[1]]
 #> List of 10
 #>  $ name      : chr "liberation-sans"
-#>  $ version   : chr "0.6.1.6"
+#>  $ version   : chr "0.6.1.7"
 #>  $ src       :List of 1
 #>   ..$ file: chr "/home/runner/.local/share/R/gdtools/liberation-sans"
 #>  $ meta      : NULL

@@ -57,6 +57,17 @@
   [`font_google()`](https://davidgohel.github.io/gdtools/dev/reference/font_google.md),
   where it was only reported later by
   [`font_set()`](https://davidgohel.github.io/gdtools/dev/reference/font_set.md).
+  The `name` of
+  [`register_liberationsans()`](https://davidgohel.github.io/gdtools/dev/reference/register_liberationsans.md),
+  [`register_liberationserif()`](https://davidgohel.github.io/gdtools/dev/reference/register_liberationserif.md),
+  [`register_liberationmono()`](https://davidgohel.github.io/gdtools/dev/reference/register_liberationmono.md)
+  and
+  [`register_stixmath()`](https://davidgohel.github.io/gdtools/dev/reference/register_stixmath.md),
+  the `subset` of the ‘Google Fonts’ functions (checked against the
+  subsets of ‘Google Fonts’, to catch a misspelling), the `file` of
+  [`install_gfont_script()`](https://davidgohel.github.io/gdtools/dev/reference/install_gfont_script.md),
+  an infinite font size and the option `GDTOOLS_CACHE_DIR` are checked
+  too.
 - The list of ‘Google Fonts’ shipped with gdtools is refreshed (1970
   families). ‘cli’ is a new import; it was already installed with
   ‘systemfonts’.
