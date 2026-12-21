@@ -1,6 +1,93 @@
 # Changelog
 
+## gdtools 0.6.1
+
+### issues
+
+- [`strings_sizes()`](https://davidgohel.github.io/gdtools/reference/strings_sizes.md)
+  measures a variable font at the weight asked for. A variable font
+  holds every weight in one file, and it was read at its default
+  instance: bold text was measured as regular, about 10% too narrow,
+  where ‘Word’ and ‘ragg’ draw the bold instance (“Hello world” in STIX
+  Two Text 11pt bold: 61.15 points, as drawn, instead of 55.23). The
+  weight is the one ‘systemfonts’ gives with the file. A file given with
+  `fontfile` is still read at its default instance.
+- `strings_sizes(kerning = TRUE)` kerns a variable font at the weight
+  asked for: the adjustments of its ‘GPOS’ table are varied through the
+  item variation store of ‘GDEF’, ‘avar’ included, as the OpenType
+  specification describes. They were those of the default instance, up
+  to 0.6% of the width in Kefa III bold. The ‘kern’ and ‘kerx’ tables do
+  not vary.
+- [`font_set()`](https://davidgohel.github.io/gdtools/reference/font_set.md)
+  with a font of the system stored in a collection (‘.ttc’, ‘.otc’, as
+  Helvetica, Avenir or Menlo on macOS) gives the browser the face
+  matched for each of the four styles, extracted as a font file of its
+  own. It copied the whole collection four times, and a browser reads
+  the first face of a collection only: in a ‘ggiraph’ graphic, bold and
+  italic text was drawn as regular, narrower than measured (494.64 px
+  instead of 538.92 for “Hello world” in Helvetica bold at 100 px, in
+  Chrome). A cache written by an earlier version is written again.
+
+### changes
+
+- Wrong arguments give clear messages.
+  [`strings_sizes()`](https://davidgohel.github.io/gdtools/reference/strings_sizes.md),
+  [`font_line_metrics()`](https://davidgohel.github.io/gdtools/reference/font_line_metrics.md),
+  [`str_metrics()`](https://davidgohel.github.io/gdtools/reference/str_metrics.md),
+  [`font_set()`](https://davidgohel.github.io/gdtools/reference/font_set.md),
+  [`font_google()`](https://davidgohel.github.io/gdtools/reference/font_google.md),
+  [`font_liberation()`](https://davidgohel.github.io/gdtools/reference/font_liberation.md),
+  [`font_family_exists()`](https://davidgohel.github.io/gdtools/reference/font_family_exists.md),
+  [`register_gfont()`](https://davidgohel.github.io/gdtools/reference/register_gfont.md),
+  [`gfontHtmlDependency()`](https://davidgohel.github.io/gdtools/reference/gfontHtmlDependency.md)
+  and
+  [`install_gfont_script()`](https://davidgohel.github.io/gdtools/reference/install_gfont_script.md)
+  check their arguments, and the message names the argument, what was
+  expected and what was received. Before, `strings_sizes(3)` said
+  “is.character(x) is not TRUE”, a missing font name an error about
+  `family`, an argument the function does not have; a negative or
+  missing font size, and vectors whose lengths do not match the strings,
+  were accepted without a word. A font family missing from ‘Google
+  Fonts’ or from the system says where to check the name.
+  [`font_google()`](https://davidgohel.github.io/gdtools/reference/font_google.md)
+  checks the name against the list of ‘Google Fonts’ shipped with
+  gdtools, as
+  [`register_gfont()`](https://davidgohel.github.io/gdtools/reference/register_gfont.md)
+  does: a misspelled family is reported by
+  [`font_google()`](https://davidgohel.github.io/gdtools/reference/font_google.md),
+  where it was only reported later by
+  [`font_set()`](https://davidgohel.github.io/gdtools/reference/font_set.md).
+  The `name` of
+  [`register_liberationsans()`](https://davidgohel.github.io/gdtools/reference/register_liberationsans.md),
+  [`register_liberationserif()`](https://davidgohel.github.io/gdtools/reference/register_liberationserif.md),
+  [`register_liberationmono()`](https://davidgohel.github.io/gdtools/reference/register_liberationmono.md)
+  and
+  [`register_stixmath()`](https://davidgohel.github.io/gdtools/reference/register_stixmath.md),
+  the `subset` of the ‘Google Fonts’ functions (checked against the
+  subsets of ‘Google Fonts’, to catch a misspelling), the `file` of
+  [`install_gfont_script()`](https://davidgohel.github.io/gdtools/reference/install_gfont_script.md),
+  an infinite font size and the option `GDTOOLS_CACHE_DIR` are checked
+  too.
+- The list of ‘Google Fonts’ shipped with gdtools is refreshed (1970
+  families). ‘cli’ is a new import; it was already installed with
+  ‘systemfonts’.
+- Documentation of
+  [`strings_sizes()`](https://davidgohel.github.io/gdtools/reference/strings_sizes.md)
+  and README: [`cairo_pdf()`](https://rdrr.io/r/grDevices/cairo.html) is
+  no longer listed among the devices whose rendering matches the
+  metrics. Cairo devices round the advance of each glyph, so that the
+  drawn text drifts from the measured width as it gets longer, even when
+  the font is installed. Metrics are accurate for ‘systemfonts’-based
+  devices (ragg, svglite, ggiraph).
+- Documentation of
+  [`font_set()`](https://davidgohel.github.io/gdtools/reference/font_set.md):
+  with ‘ggiraph’, the whole object is passed to
+  `girafe(font_set = ...)`; `girafe(fonts = ...)` is no longer
+  mentioned.
+
 ## gdtools 0.6.0
+
+CRAN release: 2026-11-13
 
 ### new features
 
