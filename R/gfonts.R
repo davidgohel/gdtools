@@ -50,6 +50,7 @@ gfontHtmlDependency <- function(
   pkg_version_str <- format(pkg_version)
 
   font_id <- get_font_id(family)
+  check_subset(subset)
   register_gfont(family = family, subset = subset)
 
   htmlDependency(
@@ -128,6 +129,7 @@ register_gfont <- function(
   subset = c("latin", "latin-ext")
 ) {
   font_id <- get_font_id(family)
+  check_subset(subset)
   x <- gfonts_summary()
   faces <- reduce_faces(x[x$id %in% font_id, ]$variants[[1]])
 
@@ -180,6 +182,10 @@ install_gfont_script <- function(
   }
   platform <- check_choice(platform, c("debian", "windows", "macos"), "platform")
   font_id <- get_font_id(family)
+  check_subset(subset)
+  if (!is.null(file)) {
+    check_string(file, "file")
+  }
   x <- gfonts_summary()
   faces <- reduce_faces(x[x$id %in% font_id, ]$variants[[1]])
 
@@ -234,6 +240,7 @@ installed_gfonts <- function() {
 #' @return TRUE or FALSE
 #' @keywords internal
 check_gfonts <- function(errors = FALSE) {
+  check_flag(errors, "errors", single = TRUE)
   has_curl <- requireNamespace("curl", quietly = TRUE)
   has_gfonts <- requireNamespace("gfonts", quietly = TRUE)
 

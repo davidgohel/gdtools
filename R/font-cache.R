@@ -36,7 +36,7 @@ fonts_cache_dir <- function() {
     dir <- Sys.getenv("GDTOOLS_CACHE_DIR")
   } else if (
     !is.null(getOption("GDTOOLS_CACHE_DIR")) &&
-      dir.exists(getOption("GDTOOLS_CACHE_DIR"))
+      dir.exists(check_cache_option(getOption("GDTOOLS_CACHE_DIR")))
   ) {
     dir <- getOption("GDTOOLS_CACHE_DIR")
   } else {
@@ -109,4 +109,19 @@ css_dir <- function(id) {
 }
 font_dir <- function(id) {
   file.path(fonts_cache_dir(), id, "fonts")
+}
+
+# The option GDTOOLS_CACHE_DIR, when set, is a path.
+check_cache_option <- function(x) {
+  if (!is.character(x) || length(x) != 1L || is.na(x)) {
+    got <- received(x)
+    cli::cli_abort(
+      c(
+        "Incorrect value for the option {.code GDTOOLS_CACHE_DIR}.",
+        "x" = "Expected the path of a directory, but got {got}."
+      ),
+      call = NULL
+    )
+  }
+  x
 }

@@ -58,3 +58,26 @@ test_that("install_gfont_script() checks the platform", {
     "\"debian\", \"windows\", or \"macos\""
   )
 })
+
+test_that("register_*() check the name", {
+  expect_error(register_liberationsans(c("a", "b")), "Incorrect input for `name`")
+  expect_error(register_liberationserif(NA_character_), "Incorrect input for `name`")
+  expect_error(register_liberationmono(3), "Incorrect input for `name`")
+  expect_error(register_stixmath(""), "Incorrect input for `name`")
+})
+
+test_that("subsets of 'Google Fonts' are checked", {
+  expect_error(font_google("Roboto", subset = "klingon"), "not a subset")
+  expect_error(font_google("Roboto", subset = 3), "Incorrect input for `subset`")
+  expect_error(register_gfont("Roboto", subset = "latn"), "not a subset")
+  expect_s3_class(font_google("Roboto", subset = c("latin", "cyrillic")), "font_spec")
+})
+
+test_that("other arguments and options are checked", {
+  expect_error(strings_sizes("a", fontsize = Inf), "finite numbers")
+  expect_error(install_gfont_script("Roboto", file = 3), "Incorrect input for `file`")
+  expect_error(check_gfonts(errors = "yes"), "Incorrect input for `errors`")
+  old <- options(GDTOOLS_CACHE_DIR = 3)
+  on.exit(options(old), add = TRUE)
+  expect_error(fonts_cache_dir(), "option `GDTOOLS_CACHE_DIR`")
+})

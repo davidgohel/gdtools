@@ -37,7 +37,12 @@ the strings, were accepted without a word. A font family missing from 'Google
 Fonts' or from the system says where to check the name. `font_google()` checks
 the name against the list of 'Google Fonts' shipped with gdtools, as
 `register_gfont()` does: a misspelled family is reported by `font_google()`,
-where it was only reported later by `font_set()`.
+where it was only reported later by `font_set()`. The `name` of
+`register_liberationsans()`, `register_liberationserif()`,
+`register_liberationmono()` and `register_stixmath()`, the `subset` of the
+'Google Fonts' functions (checked against the subsets of 'Google Fonts', to
+catch a misspelling), the `file` of `install_gfont_script()`, an infinite
+font size and the option `GDTOOLS_CACHE_DIR` are checked too.
 - The list of 'Google Fonts' shipped with gdtools is refreshed (1970
 families). 'cli' is a new
 import; it was already installed with 'systemfonts'.

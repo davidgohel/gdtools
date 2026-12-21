@@ -27,6 +27,7 @@
 #' @examples
 #' register_stixmath()
 register_stixmath <- function(name = "STIX Two Math") {
+  check_string(name, "name")
   if (!font_family_exists(name)) {
     register_font(name = name, plain = stixmath_file())
   }

@@ -56,9 +56,9 @@ check_fontname <- function(x, arg = "fontname", call = parent.frame()) {
 
 # Font sizes in points: numbers, not negative, without NA.
 check_fontsize <- function(x, arg = "fontsize", call = parent.frame()) {
-  if (!is.numeric(x) || anyNA(x) || any(x < 0)) {
+  if (!is.numeric(x) || anyNA(x) || any(x < 0) || any(!is.finite(x))) {
     abort_input(
-      arg, "font sizes in points, numbers not negative and without {.code NA}",
+      arg, "font sizes in points, finite numbers not negative and without {.code NA}",
       x, call = call
     )
   }
@@ -92,4 +92,27 @@ check_choice <- function(x, choices, arg, call = parent.frame()) {
     abort_input(arg, expected, x, call = call)
   }
   x
+}
+
+# Subsets of 'Google Fonts', such as "latin" or "cyrillic": only the subsets
+# of the family are downloaded, so a subset is checked against all those of
+# 'Google Fonts', to catch a misspelling without refusing the default
+# c("latin", "latin-ext") for a family that has no "latin-ext".
+check_subset <- function(x, arg = "subset", call = parent.frame()) {
+  if (!is.character(x) || !length(x) || anyNA(x)) {
+    abort_input(arg, "a character vector, such as {.val latin}", x, call = call)
+  }
+  known <- unique(unlist(gfonts_summary()$subsets))
+  unknown <- setdiff(x, known)
+  if (length(unknown)) {
+    cli::cli_abort(
+      c(
+        "Incorrect input for {.arg {arg}}.",
+        "x" = "{.val {unknown}} {?is/are} not a subset of 'Google Fonts'.",
+        "i" = "Subsets are, for example, {.val latin}, {.val latin-ext}, {.val cyrillic} or {.val greek}."
+      ),
+      call = call
+    )
+  }
+  invisible(NULL)
 }

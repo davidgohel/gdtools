@@ -43,6 +43,7 @@ liberationsans_to_cache <- function() {
 #' register_liberationsans()
 #' register_liberationsans(name = "sans")
 register_liberationsans <- function(name = "Liberation Sans") {
+  check_string(name, "name")
   if (!font_family_exists(name)) {
     liberation_lst <- font_faces("Liberation", family = "sans")
     register_font(
@@ -121,6 +122,7 @@ liberationserif_to_cache <- function() {
 #' register_liberationserif()
 #' register_liberationserif(name = "serif")
 register_liberationserif <- function(name = "Liberation Serif") {
+  check_string(name, "name")
   if (!font_family_exists(name)) {
     liberation_lst <- font_faces("Liberation", family = "serif")
     register_font(
@@ -198,6 +200,7 @@ liberationmono_to_cache <- function() {
 #' register_liberationmono()
 #' register_liberationmono(name = "mono")
 register_liberationmono <- function(name = "Liberation Mono") {
+  check_string(name, "name")
   if (!font_family_exists(name)) {
     liberation_lst <- font_faces("Liberation", family = "mono")
     register_font(
