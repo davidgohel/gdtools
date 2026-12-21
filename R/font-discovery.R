@@ -17,6 +17,12 @@
 #' font_family_exists("Arial", system_only = TRUE)
 #' @export
 font_family_exists <- function(font_family = "sans", system_only = FALSE) {
+  # a test: NA gives FALSE, only what is not text is refused
+  if (!is.character(font_family)) {
+    abort_input("font_family", "font family names, a character vector",
+      font_family, call = environment())
+  }
+  check_flag(system_only, "system_only", single = TRUE)
   if (system_only) {
     families <- c(cached_system_fonts()$family, default_sys_fonts()$family)
   } else {

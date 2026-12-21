@@ -89,13 +89,12 @@ ensure_cache_dir <- function(path) {
     dir.create(path, recursive = TRUE, showWarnings = FALSE)
   }
   if (!dir.exists(path)) {
-    stop(
-      "Cannot create cache directory ",
-      shQuote(path),
-      ". Check write permissions on the parent directory, ",
-      "or set option 'GDTOOLS_CACHE_DIR' / env var 'GDTOOLS_CACHE_DIR' ",
-      "to a writable location.",
-      call. = FALSE
+    cli::cli_abort(
+      c(
+        "Cannot create the font cache directory {.path {path}}.",
+        "i" = "Check the write permissions on its parent directory, or set the option or environment variable {.envvar GDTOOLS_CACHE_DIR} to a writable directory."
+      ),
+      call = NULL
     )
   }
   invisible(path)

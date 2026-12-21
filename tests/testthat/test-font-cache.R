@@ -30,6 +30,6 @@ test_that("ensure_cache_dir errors clearly when dir cannot be created (#82)", {
   bad_path <- file.path(parent, "subdir")
   expect_error(
     gdtools:::ensure_cache_dir(bad_path),
-    "Cannot create cache directory"
+    "Cannot create the font cache directory"
   )
 })

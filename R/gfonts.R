@@ -90,11 +90,18 @@ addGFontHtmlDependency <- function(
   )
 }
 
-get_font_id <- function(family) {
+get_font_id <- function(family, call = parent.frame()) {
+  check_string(family, "family", call = call)
   x <- gfonts_summary()
 
   if (!family %in% x$family) {
-    stop("Font family ", shQuote(family), " has not been found.", call. = FALSE)
+    cli::cli_abort(
+      c(
+        "Font family {.val {family}} is not in 'Google Fonts'.",
+        "i" = "Names are case sensitive, as written on {.url https://fonts.google.com}: for example {.val Open Sans}."
+      ),
+      call = call
+    )
   }
   x[x$family %in% family, ]$id
 }
@@ -168,7 +175,10 @@ install_gfont_script <- function(
   platform = c("debian", "windows", "macos"),
   file = NULL
 ) {
-  platform <- match.arg(platform)
+  if (missing(platform)) {
+    platform <- platform[1L]
+  }
+  platform <- check_choice(platform, c("debian", "windows", "macos"), "platform")
   font_id <- get_font_id(family)
   x <- gfonts_summary()
   faces <- reduce_faces(x[x$id %in% font_id, ]$variants[[1]])
@@ -228,14 +238,26 @@ check_gfonts <- function(errors = FALSE) {
   has_gfonts <- requireNamespace("gfonts", quietly = TRUE)
 
   if (!has_curl && errors) {
-    stop("package 'curl' is required to download fonts from 'fonts.google'.")
+    cli::cli_abort(
+      c(
+        "The package {.pkg curl} is required to download fonts from 'Google Fonts'.",
+        "i" = "Install it with {.code install.packages(\"curl\")}."
+      ),
+      call = NULL
+    )
   }
   if (!has_curl) {
     return(FALSE)
   }
 
   if (!has_gfonts && errors) {
-    stop("package 'gfonts' is required to download fonts from 'fonts.google'.")
+    cli::cli_abort(
+      c(
+        "The package {.pkg gfonts} is required to download fonts from 'Google Fonts'.",
+        "i" = "Install it with {.code install.packages(\"gfonts\")}."
+      ),
+      call = NULL
+    )
   }
   if (!has_gfonts) {
     return(FALSE)
@@ -243,7 +265,13 @@ check_gfonts <- function(errors = FALSE) {
 
   has_connectivity <- curl::has_internet()
   if (!has_connectivity && errors) {
-    stop("an internet connection is required to download the font files.")
+    cli::cli_abort(
+      c(
+        "An internet connection is required to download the font files from 'Google Fonts'.",
+        "i" = "Without one, use {.fn font_liberation} or {.fn font_set_liberation}, which need no download."
+      ),
+      call = NULL
+    )
   }
   if (!has_connectivity) {
     return(FALSE)
@@ -309,22 +337,8 @@ font_to_cache <- function(
   faces = NULL,
   subset = c("latin", "latin-ext")
 ) {
-  stopifnot(
-    `'family' is expected to be a character value` = is.character(family),
-    `family is expected to be a single value` = length(family) == 1L
-  )
-
+  font_id <- get_font_id(family, call = NULL)
   x <- gfonts_summary()
-
-  if (!family %in% x$family) {
-    stop(
-      "family ",
-      shQuote(family),
-      " is not in the fonts provided by 'google fonts'."
-    )
-  }
-
-  font_id <- x[x$family %in% family, ]$id
 
   css_file <- css_filepath(id = font_id)
   if (file.exists(css_file)) {

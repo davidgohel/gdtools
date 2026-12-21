@@ -216,16 +216,16 @@ test_that("a system font is copied to the cache with its CSS", {
 })
 
 test_that("font_set() errors on invalid font specifications", {
-  expect_error(font_set(sans = 1), "must be a character string")
+  expect_error(font_set(sans = 1), "Incorrect input for `sans`")
   expect_error(
     font_set(mono = list(family = "x")),
-    "must be a character string"
+    "Incorrect input for `mono`"
   )
   bad_spec <- structure(
     list(family = "x", source = "unknown"),
     class = "font_spec"
   )
-  expect_error(font_set(sans = bad_spec), "Unknown font_spec source")
+  expect_error(font_set(sans = bad_spec), "Unknown source")
 })
 
 test_that("first_available() returns the first existing font", {

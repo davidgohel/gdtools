@@ -26,14 +26,13 @@ extract_font_face <- function(path, index, dest) {
   be <- function(x, size) as.raw((x %/% 256^((size - 1):0)) %% 256)
 
   if (!identical(bytes[1:4], charToRaw("ttcf"))) {
-    stop(shQuote(path), " is not a font collection.", call. = FALSE)
+    cli::cli_abort("{.path {path}} is not a font collection.", call = NULL)
   }
   n_fonts <- u32(8)
   if (index < 0 || index >= n_fonts) {
-    stop(
-      "face ", index, " is not in ", shQuote(path),
-      ", which holds ", n_fonts, " faces.",
-      call. = FALSE
+    cli::cli_abort(
+      "Face {index} is not in {.path {path}}, which holds {n_fonts} face{?s}.",
+      call = NULL
     )
   }
   font <- u32(12 + 4 * index)

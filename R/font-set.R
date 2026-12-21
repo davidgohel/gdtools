@@ -11,6 +11,11 @@
 #' @examples
 #' font_google("Roboto")
 font_google <- function(family, subset = c("latin", "latin-ext")) {
+  check_string(family, "family")
+  if (!is.character(subset) || anyNA(subset)) {
+    abort_input("subset", "a character vector, such as {.val latin}", subset,
+      call = environment())
+  }
   structure(
     list(family = family, subset = subset, source = "google"),
     class = "font_spec"
@@ -28,7 +33,10 @@ font_google <- function(family, subset = c("latin", "latin-ext")) {
 #' font_liberation("sans")
 #' font_liberation("mono")
 font_liberation <- function(variant = c("sans", "serif", "mono")) {
-  variant <- match.arg(variant)
+  if (missing(variant)) {
+    variant <- variant[1L]
+  }
+  variant <- check_choice(variant, c("sans", "serif", "mono"), "variant")
   families <- c(
     sans = "Liberation Sans",
     serif = "Liberation Serif",
@@ -164,15 +172,17 @@ sysfontHtmlDependency <- function(family) {
 }
 
 # Process a single font role value into family name + dependency
-process_font_role <- function(value) {
+process_font_role <- function(value, role, call) {
   if (is.character(value)) {
+    check_string(value, role, call = call)
     if (!font_family_exists(value)) {
-      stop(
-        "Font family ",
-        shQuote(value),
-        " is not available. ",
-        "Register it first or use font_google() / font_liberation().",
-        call. = FALSE
+      cli::cli_abort(
+        c(
+          "Font family {.val {value}} is not available, for {.arg {role}}.",
+          "i" = "Check the name with {.fn font_family_exists}: names of the system are case sensitive.",
+          "i" = "Use {.fn font_google} or {.fn font_liberation} for a font that is not installed, or {.fn font_set_auto} to choose among the fonts of the system."
+        ),
+        call = call
       )
     }
     dep <- sysfontHtmlDependency(value)
@@ -200,12 +210,16 @@ process_font_role <- function(value) {
       dep <- dep_fn()
       list(family = value$family, dependency = dep, source = "liberation")
     } else {
-      stop("Unknown font_spec source: ", shQuote(value$source), call. = FALSE)
+      cli::cli_abort(
+        "Unknown source {.val {value$source}} in the font specification for {.arg {role}}.",
+        call = call
+      )
     }
   } else {
-    stop(
-      "Each argument must be a character string, a font_google(), or a font_liberation() object.",
-      call. = FALSE
+    abort_input(
+      role,
+      "a font family name, a {.fn font_google} or a {.fn font_liberation} object",
+      value, call = call
     )
   }
 }
@@ -256,7 +270,7 @@ font_set <- function(sans = NULL, serif = NULL, mono = NULL, symbol = NULL) {
     if (is.null(value)) {
       next
     }
-    result <- process_font_role(value)
+    result <- process_font_role(value, role, call = environment())
     families[[role]] <- result$family
     sources[[role]] <- result$source
     dsvg_fonts[[role]] <- result$family

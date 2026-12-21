@@ -65,7 +65,7 @@ test_that("a face that is not in the collection is refused", {
   dir <- temp_dir()
   expect_error(
     extract_font_face(collection_file(), 4, file.path(dir, "face")),
-    "holds 4 faces"
+    "Face 4 is not in"
   )
   expect_error(
     extract_font_face(

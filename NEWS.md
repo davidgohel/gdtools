@@ -25,6 +25,17 @@ version is written again.
 
 ## changes
 
+- Wrong arguments give clear messages. `strings_sizes()`,
+`font_line_metrics()`, `str_metrics()`, `font_set()`, `font_google()`,
+`font_liberation()`, `font_family_exists()`, `register_gfont()`,
+`gfontHtmlDependency()` and `install_gfont_script()` check their arguments,
+and the message names the argument, what was expected and what was
+received. Before, `strings_sizes(3)` said "is.character(x) is not TRUE", a
+missing font name an error about `family`, an argument the function does not
+have; a negative or missing font size, and vectors whose lengths do not match
+the strings, were accepted without a word. A font family missing from 'Google
+Fonts' or from the system says where to check the name. 'cli' is a new
+import; it was already installed with 'systemfonts'.
 - Documentation of `strings_sizes()` and README: `cairo_pdf()` is no longer
 listed among the devices whose rendering matches the metrics. Cairo devices
 round the advance of each glyph, so that the drawn text drifts from the

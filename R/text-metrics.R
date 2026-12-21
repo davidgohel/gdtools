@@ -27,6 +27,12 @@ str_metrics <- function(
   italic = FALSE,
   fontfile = ""
 ) {
+  # `x` is not checked: it is coerced, and a reverse dependency
+  # (cardargus) passes numbers
+  check_fontname(fontname[1])
+  check_fontsize(fontsize[1])
+  check_flag(bold[1], "bold")
+  check_flag(italic[1], "italic")
   z <- glyph_metrics_(
     x = x[1],
     fontname = fontname[1],
@@ -165,18 +171,21 @@ strings_sizes <- function(
   italic = FALSE,
   kerning = FALSE
 ) {
-  stopifnot(
-    is.character(x),
-    is.character(fontname),
-    is.numeric(fontsize),
-    is.logical(bold),
-    is.logical(italic),
-    is.logical(kerning),
-    length(kerning) == 1,
-    !is.na(kerning)
-  )
-
+  if (!is.character(x)) {
+    abort_input("x", "a character vector of strings to measure", x,
+      call = environment())
+  }
   max_length <- length(x)
+  check_fontname(fontname)
+  check_fontsize(fontsize)
+  check_flag(bold, "bold")
+  check_flag(italic, "italic")
+  check_flag(kerning, "kerning", single = TRUE)
+  check_length(fontname, "fontname", max_length)
+  check_length(fontsize, "fontsize", max_length)
+  check_length(bold, "bold", max_length)
+  check_length(italic, "italic", max_length)
+
   fontname <- rep(fontname, length.out = max_length)
   fontsize <- rep(fontsize, length.out = max_length)
   bold <- rep(bold, length.out = max_length)
@@ -244,13 +253,15 @@ font_line_metrics <- function(
   bold = FALSE,
   italic = FALSE
 ) {
-  stopifnot(
-    is.character(fontname),
-    is.numeric(fontsize),
-    is.logical(bold),
-    is.logical(italic)
-  )
+  check_fontname(fontname)
+  check_fontsize(fontsize)
+  check_flag(bold, "bold")
+  check_flag(italic, "italic")
   n <- max(length(fontname), length(fontsize), length(bold), length(italic))
+  check_length(fontname, "fontname", n)
+  check_length(fontsize, "fontsize", n)
+  check_length(bold, "bold", n)
+  check_length(italic, "italic", n)
   fontname <- rep(fontname, length.out = n)
   fontsize <- rep(fontsize, length.out = n)
   bold <- rep(bold, length.out = n)
@@ -269,12 +280,7 @@ font_line_metrics <- function(
   if (any(m$failed)) {
     # same fallback as strings_sizes()
     failed <- which(m$failed)
-    warning(
-      "Unable to load font: ",
-      paste(unique(fonts$label[failed]), collapse = ", "),
-      ", using 'sans' instead.",
-      call. = FALSE
-    )
+    warn_unreadable_font(fonts$label[failed])
     sans <- resolve_fonts_(
       fontname = rep("sans", length(failed)),
       bold = fonts$bold[failed],

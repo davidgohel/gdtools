@@ -113,7 +113,7 @@ test_that("glyph engine falls back to sans when a font cannot be read", {
       italic = FALSE,
       fontfile = not_a_font
     ),
-    "Unable to load font"
+    "Cannot read the font file"
   )
   sans <- glyph_metrics_("abc", "sans", 10, FALSE, FALSE, "")
   expect_equal(res, sans)

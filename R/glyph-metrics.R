@@ -52,12 +52,7 @@ glyph_metrics_ <- function(
     # macOS system fonts with some FreeType builds. Same fallback as ragg:
     # warn and use the default sans-serif font.
     failed <- sort(unique(font_id[m$failed]))
-    warning(
-      "Unable to load font: ",
-      paste(unique(fonts$label[failed]), collapse = ", "),
-      ", using 'sans' instead.",
-      call. = FALSE
-    )
+    warn_unreadable_font(fonts$label[failed])
     sans <- resolve_fonts_(
       fontname = rep("sans", length(failed)),
       bold = fonts$bold[failed],
@@ -133,4 +128,17 @@ wght_of_ <- function(variation) {
     return(NA_real_)
   }
   value[hit] / 65536
+}
+
+# The file found by systemfonts for a font cannot be read by FreeType (for
+# example a reserved font of macOS): the default sans-serif font is used.
+warn_unreadable_font <- function(labels) {
+  labels <- unique(labels)
+  cli::cli_warn(
+    c(
+      "Cannot read the font file of {.val {labels}}, {.val sans} is used instead.",
+      "i" = "The file found for this name is not readable by FreeType; check it with {.fn systemfonts::match_fonts}."
+    ),
+    call = NULL
+  )
 }
