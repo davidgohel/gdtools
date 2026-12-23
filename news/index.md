@@ -2,6 +2,8 @@
 
 ## gdtools 0.6.1
 
+CRAN release: 2026-12-22
+
 ### issues
 
 - [`strings_sizes()`](https://davidgohel.github.io/gdtools/reference/strings_sizes.md)
