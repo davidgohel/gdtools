@@ -7,3 +7,5 @@ src/*.dll
 windows
 revdep
 configure.log
+tests/testthat/_problems/
+tests/testthat/testthat-problems.rds
